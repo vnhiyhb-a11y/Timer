@@ -1,0 +1,282 @@
+index.html```html
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>პროდუქტიულობის ტაიმერი</title>
+    <!-- Tailwind CSS - ვიზუალური გაფორმებისთვის -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts ქართული ფონტისთვის -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background-color: #0f172a;
+        }
+        /* პროგრესის ხაზის ანიმაცია */
+        .progress-bar {
+            transition: width 1s linear;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between p-4">
+
+    <!-- მთავარი ბლოკი -->
+    <main class="max-w-md w-full mx-auto my-auto bg-slate-800/90 border border-slate-700/50 rounded-3xl p-6 shadow-2xl backdrop-blur-lg">
+        
+        <!-- აპლიკაციის ლოგო და სათაური -->
+        <div class="text-center mb-6">
+            <span class="text-4xl">⏱️</span>
+            <h1 class="text-2xl font-bold mt-2 text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-rose-500">
+                პომოდორო ტაიმერი
+            </h1>
+            <p class="text-slate-400 text-xs mt-1">მართე დრო და იყავი პროდუქტიული</p>
+        </div>
+
+        <!-- რეჟიმის გადამრთველები -->
+        <div class="flex gap-1 bg-slate-900/80 p-1 rounded-xl mb-6">
+            <button onclick="changeMode('focus')" id="tab-focus" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-300 bg-amber-500 text-slate-950">
+                ფოკუსი
+            </button>
+            <button onclick="changeMode('break')" id="tab-break" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200">
+                პაუზა
+            </button>
+        </div>
+
+        <!-- ტაიმერის დიდი ეკრანი -->
+        <div class="bg-slate-900/50 rounded-2xl p-6 border border-slate-700/30 text-center relative overflow-hidden mb-6">
+            <div id="timer-text" class="text-6xl font-bold font-mono tracking-wider text-slate-100">
+                25:00
+            </div>
+            <div id="status-label" class="text-xs text-amber-400 uppercase tracking-widest mt-2 font-semibold">
+                მუშაობის დრო
+            </div>
+
+            <!-- პროგრესის ხაზი -->
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-4 overflow-hidden">
+                <div id="progress-line" class="bg-gradient-to-r from-amber-400 to-rose-500 h-full w-0 progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- მართვის ღილაკები -->
+        <div class="flex gap-3 mb-6">
+            <button id="btn-play" onclick="toggleTimer()" class="flex-1 py-3.5 bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 font-bold rounded-xl transition duration-200 shadow-lg shadow-rose-500/10 text-slate-950">
+                დაწყება
+            </button>
+            <button onclick="resetTimer()" class="px-5 py-3.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold rounded-xl transition duration-200">
+                🔄
+            </button>
+        </div>
+
+        <!-- დავალებების მცირე პანელი -->
+        <div class="border-t border-slate-700/50 pt-5">
+            <h3 class="text-sm font-semibold text-slate-300 mb-3 flex items-center gap-2">
+                📌 მიმდინარე მიზნები
+            </h3>
+            
+            <!-- დამატების ფორმა -->
+            <form onsubmit="handleAddTask(event)" class="flex gap-2 mb-3">
+                <input type="text" id="task-text" placeholder="რა უნდა გააკეთო?" required
+                    class="flex-grow px-3 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg text-xs focus:outline-none focus:border-amber-500 text-slate-100">
+                <button type="submit" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 font-semibold rounded-lg text-xs transition">
+                    +
+                </button>
+            </form>
+
+            <!-- სია -->
+            <ul id="tasks-container" class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                <!-- სიის ელემენტები ჩაიწერება დინამიურად -->
+            </ul>
+        </div>
+
+    </main>
+
+    <!-- შეტყობინების პანელი -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-slate-100 px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-none text-xs z-50">
+        <span id="toast-msg">შეტყობინება</span>
+    </div>
+
+    <!-- ფუტერი -->
+    <footer class="text-center text-[10px] text-slate-600 py-4 mt-4">
+        პროდუქტიულობის ასისტენტი © 2026
+    </footer>
+
+    <!-- სკრიპტები -->
+    <script>
+        // რეჟიმის პარამეტრები წამებში
+        const MODES = {
+            focus: { time: 25 * 60, label: "მუშაობის დრო", color: "from-amber-400 to-rose-500", tabColor: "bg-amber-500" },
+            break: { time: 5 * 60, label: "შესვენება", color: "from-emerald-400 to-teal-500", tabColor: "bg-emerald-500" }
+        };
+
+        let currentMode = 'focus';
+        let timeLeft = MODES[currentMode].time;
+        let timer = null;
+        let active = false;
+
+        // დავალებების საწყისი მონაცემები
+        let tasksList = [
+            { id: 1, text: "წიგნის წაკითხვა", done: false },
+            { id: 2, text: "წყლის დალევა", done: true }
+        ];
+
+        // ტაიმერის განახლება
+        function updateScreen() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer-text').innerText = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            // პროგრესის ზოლის გამოთვლა
+            const total = MODES[currentMode].time;
+            const progress = ((total - timeLeft) / total) * 100;
+            document.getElementById('progress-line').style.width = `${progress}%`;
+        }
+
+        // რეჟიმების შეცვლა
+        function changeMode(mode) {
+            if (active) toggleTimer(); // გაჩერება თუ ჩართულია
+            
+            currentMode = mode;
+            timeLeft = MODES[mode].time;
+
+            // ვიზუალური აქტიური ტაბების შეცვლა
+            const tabs = ['focus', 'break'];
+            tabs.forEach(t => {
+                const element = document.getElementById(`tab-${t}`);
+                if (t === mode) {
+                    element.className = `flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-300 ${MODES[t].tabColor} text-slate-950`;
+                } else {
+                    element.className = `flex-1 py-2 text-xs font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200`;
+                }
+            });
+
+            // პროგრეს ბარის ფერების შეცვლა
+            const bar = document.getElementById('progress-line');
+            bar.className = `bg-gradient-to-r ${MODES[mode].color} h-full w-0 progress-bar`;
+            document.getElementById('status-label').innerText = MODES[mode].label;
+
+            updateScreen();
+        }
+
+        // ტაიმერის დაწყება/პაუზა
+        function toggleTimer() {
+            const btn = document.getElementById('btn-play');
+            
+            if (active) {
+                clearInterval(timer);
+                active = false;
+                btn.innerText = "გაგრძელება";
+                btn.className = "flex-1 py-3.5 bg-slate-700 hover:bg-slate-600 font-bold rounded-xl transition duration-200 text-slate-100";
+            } else {
+                active = true;
+                btn.innerText = "პაუზა";
+                btn.className = "flex-1 py-3.5 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 font-bold rounded-xl transition duration-200 text-white";
+                
+                timer = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateScreen();
+                    } else {
+                        clearInterval(timer);
+                        active = false;
+                        triggerAlert();
+                    }
+                }, 1000);
+            }
+        }
+
+        // განულება
+        function resetTimer() {
+            if (active) {
+                clearInterval(timer);
+                active = false;
+            }
+            timeLeft = MODES[currentMode].time;
+            const btn = document.getElementById('btn-play');
+            btn.innerText = "დაწყება";
+            btn.className = "flex-1 py-3.5 bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 font-bold rounded-xl transition duration-200 text-slate-950";
+            updateScreen();
+        }
+
+        // სესიის დასრულება
+        function triggerAlert() {
+            showToast(currentMode === 'focus' ? "🎉 მუშაობის დრო დასრულდა! დაისვენე." : "💪 შესვენება დასრულდა! დროა დავუბრუნდეთ საქმეს.");
+            
+            // ავტომატური გადართვა შემდეგ რეჟიმზე
+            changeMode(currentMode === 'focus' ? 'break' : 'focus');
+        }
+
+        // ტოსტ შეტყობინება
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-10', 'opacity-0');
+            }, 4000);
+        }
+
+        /* --- დავალებები --- */
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            container.innerHTML = '';
+
+            tasksList.forEach(task => {
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between p-2.5 rounded-lg bg-slate-900/60 border border-slate-700/20 text-xs ${task.done ? 'opacity-50' : ''}`;
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 overflow-hidden mr-2">
+                        <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${task.id})"
+                            class="rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-0 cursor-pointer">
+                        <span class="truncate ${task.done ? 'line-through text-slate-500' : 'text-slate-200'}">${task.text}</span>
+                    </div>
+                    <button onclick="removeTask(${task.id})" class="text-slate-500 hover:text-rose-400 transition text-sm">
+                        ✕
+                    </button>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('task-text');
+            const text = input.value.trim();
+            if (!text) return;
+
+            tasksList.push({
+                id: Date.now(),
+                text: text,
+                done: false
+            });
+
+            input.value = '';
+            renderTasks();
+            showToast("🎯 ახალი მიზანი დაემატა!");
+        }
+
+        function toggleTask(id) {
+            tasksList = tasksList.map(t => t.id === id ? { ...t, done: !t.done } : t);
+            renderTasks();
+        }
+
+        function removeTask(id) {
+            tasksList = tasksList.filter(t => t.id !== id);
+            renderTasks();
+        }
+
+        // პირველი ჩატვირთვა
+        window.onload = () => {
+            updateScreen();
+            renderTasks();
+        };
+    </script>
+</body>
+</html>
+
+```
